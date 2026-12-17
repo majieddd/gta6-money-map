@@ -62,7 +62,7 @@ function renderBase(){
   if(base.c.width!==Math.round(w*r)||base.c.height!==Math.round(h*r)){base.c.width=Math.round(w*r);base.c.height=Math.round(h*r)}
   base.v={...V};base.w=w;base.h=h;base.r=r;paint(base.c.getContext('2d',{alpha:false}),V,w,h,r);need=false;
 }
-let idle=0,CL=[];
+let idle=0,CL=[],PB={};
 function blit(now){
   if(!base)renderBase();
   const b=base.v,s=V.k/b.k,ok=Math.abs(V.x-b.x)*V.k<W*.25*Math.max(s,.2)&&Math.abs(V.y-b.y)*V.k<H*.25*Math.max(s,.2);
@@ -237,6 +237,9 @@ function who(){
   document.documentElement.style.setProperty('--p',P.c);document.documentElement.style.setProperty('--pt',P.t);
 }
 function clipHtml(x){return`<figure class="clip"><video data-v="${esc(x.id)}" controls playsinline preload="none" poster="${esc(x.img||'')}" src="clips/${esc(x.id)}.mp4"></video><figcaption><b>${esc(x.title)}</b><span class="pay">${esc(x.pay)}</span>${x.note?`<span class="mt">${esc(x.note)}.</span>`:''}<span class="mt">${esc(x.when)}, ${Math.round(x.sec)} seconds</span>${x.full?`<a class="dl" href="https://github.com/majieddd/gta6-money-map/releases/download/full-quality/${esc(x.full)}">Download full quality</a>`:''}</figcaption></figure>`}
+const ms=t=>(t>=3600?Math.floor(t/3600)+':'+String(Math.floor(t%3600/60)).padStart(2,'0'):Math.floor(t/60))+':'+String(t%60).padStart(2,'0');
+function pubHtml(k,x){return`<figure class="clip pub"><div class="yt"><button data-yt="${esc(k)}" data-at="${x.a}" aria-label="Play ${esc(x.title)}, a YouTube video by ${esc(x.by)}"><img src="https://i.ytimg.com/vi/${esc(x.v)}/hqdefault.jpg" alt="" loading="lazy"><svg viewBox="0 0 68 48" aria-hidden="true"><rect width="68" height="48" rx="12"/><path d="M27 14v20l18-10z"/></svg></button></div><figcaption><b>${esc(x.title)}</b><span class="pay">${esc(x.pay)}</span>${x.note?`<span class="mt">${esc(x.note)}.</span>`:''}<span class="mt">Public footage by <a href="${esc(x.url)}" rel="noopener" target="_blank">${esc(x.by)}</a>, not ours. Plays ${ms(x.a)} to ${ms(x.b)} of <a href="https://www.youtube.com/watch?v=${esc(x.v)}&t=${x.a}s" rel="noopener" target="_blank">their video</a>.</span><button class="dl" data-yt="${esc(k)}" data-at="${Math.max(x.a,x.t-7)}">${x.kind==='none'||x.kind==='grab'?'Skip to the moment':'Skip to the money'}, ${ms(x.t)}</button></figcaption></figure>`}
+function pubPlay(b){const x=PB[b.dataset.yt],h=b.closest('.clip').querySelector('.yt'),f=document.createElement('iframe');f.title=x.title+', by '+x.by;f.allow='autoplay; encrypted-media; fullscreen; picture-in-picture';f.allowFullscreen=true;f.referrerPolicy='strict-origin-when-cross-origin';f.src=`https://www.youtube-nocookie.com/embed/${encodeURIComponent(x.v)}?start=${+b.dataset.at}&end=${x.b}&autoplay=1&rel=0&playsinline=1`;h.replaceChildren(f);f.focus({preventScroll:true})}
 function noPay(v){return v.every(x=>x.kind==='none')}
 function clipsFor(k){return k?CL.filter(x=>x.stops.includes(k)):CL.filter(x=>x.p===P.id&&x.c===P.chapters[CH].id)}
 function listView(){
@@ -245,7 +248,8 @@ function listView(){
   <div class="row"><button class="btn pri" id="ride">Ride along</button>${far?`<span class="mt">${dist(far)} from start to finish</span>`:''}</div>
   ${c.start?`<p class="mt" style="margin-top:12px">Starts at ${esc(c.start.n)}.</p>`:''}
   <ol class="stops">${c.stops.map((s,i)=>`<li class="${done.has(key(i))?'done':''}"><button data-s="${i}"><span class="n ${s.x==null?'any':''}">${esc(s.no)}</span><span><span class="tt">${esc(s.title)}</span><span class="mt">${s.pay?`<span class="pay">${esc(s.pay)}</span> · `:''}${esc(s.where||'Anywhere')}</span></span></button></li>`).join('')}</ol>
-  ${clipsFor().length?`<h3 id="paid">${noPay(clipsFor())?'On camera':'Payouts on camera'}</h3><p class="mt">Raw gameplay from ${esc(P.name)}'s own recordings, with game sound only.${noPay(clipsFor())?` ${esc(P.name)} never gets paid in what we have, so these show the work and the balance.`:''}</p>${clipsFor().map(clipHtml).join('')}`:''}
+  ${clipsFor().length?`<h3 id="paid">${noPay(clipsFor())?'On camera':'Payouts on camera'}</h3><p class="mt">Raw gameplay from ${esc(P.name)}'s own recordings, with game sound only.${noPay(clipsFor())?(noPay(CL.filter(x=>x.p===P.id))?` ${esc(P.name)} never gets paid in what we have, so these show the work and the balance.`:' We have no payout on camera for this chapter, so this shows the balance.'):''}</p>${clipsFor().map(clipHtml).join('')}`:''}
+  ${c.stops.some((s,i)=>PB[key(i+1)])?`<p class="mt" style="margin-top:14px">Stops we haven't recorded ourselves show public gameplay from other creators. Open a stop to watch it.</p>`:''}
   <p class="src" style="margin-top:22px">${esc(D.note)}</p>`;
 }
 function stopView(){
@@ -253,7 +257,7 @@ function stopView(){
   let dn=0;
   const way=(g,h,t)=>{const L=(s.legs||[]).filter(e=>(e.g||0)===g);if(!L.length)return'';return`<h3>${esc(h)}, ${dist(L.reduce((n,e)=>n+e.n,0))}</h3>${t?`<p>${esc(t)}</p>`:''}<ol class="dir">${L.flatMap(e=>e.dirs||[]).map(d=>`<li${d.k==='end'?' class="way"':''}><button data-d="${dn++}"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="${IC[d.k]||IC.straight}"/></svg><span>${esc(d.t)}</span><em>${d.d?dist(d.d):''}</em></button></li>`).join('')}</ol>`};
   const there=way(0,'Getting there'),paid=way(1,s.paidH||'Cash in',s.paidT);
-  const vids=clipsFor(P.id+'-'+c.id+'-'+(i+1));
+  const vids=clipsFor(key(i+1)),pub=PB[key(i+1)],all=pub?[...vids,pub]:vids;
   const facts=[['Where',s.where],['Play as',s.as],['Unlocks',s.unlock],['Best time',s.time],['Bring',s.bring],['Type',s.type],['Our footage',s.foot]].filter(x=>x[1]);
   panel.innerHTML=`<button class="back" id="back">‹ ${esc(c.title)}</button>
   <h2>${esc(s.no)}. ${esc(s.title)}</h2>
@@ -261,7 +265,7 @@ function stopView(){
   ${s.tag?`<p class="mt">${esc(s.tag)}.</p>`:''}
   ${s.pay?`<div class="money">${esc(s.pay)}</div>`:''}
   ${s.shows?`<h3>When the money shows</h3><p>${esc(s.shows)}</p>`:''}
-  ${vids.length?`<h3>${noPay(vids)?'Watch it happen':'Watch it get paid'}</h3>${vids.map(clipHtml).join('')}`:''}
+  ${all.length?`<h3>${all.every(x=>x.kind==='none'||x.kind==='grab'&&x===pub)?'Watch it happen':'Watch it get paid'}</h3>${vids.map(clipHtml).join('')}${pub?pubHtml(key(i+1),pub):''}`:''}
   <dl class="facts">${facts.map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl>
   ${s.conf?`<div class="note"><b>${esc(s.conf[0])}</b>${esc(s.conf[1])}</div>`:''}
   ${there}
@@ -284,6 +288,7 @@ $('who').onclick=e=>{const b=e.target.closest('button');if(b){const p=D.players[
 $('ch').onclick=e=>{const b=e.target.closest('button');if(b)open(P,+b.dataset.i)};
 panel.onclick=e=>{
   const b=e.target.closest('button');if(!b)return;const c=P.chapters[CH];
+  if(b.dataset.yt)return pubPlay(b);
   if(b.dataset.s)return open(P,CH,+b.dataset.s);
   if(b.dataset.d){const L=c.stops[SEL].legs,d=[0,1].flatMap(g=>L.filter(l=>(l.g||0)===g)).flatMap(l=>l.dirs||[])[b.dataset.d];HOT={...d,t:1};stopPlay();return fly(d.x+O,O-d.y,Math.max(.7,Math.min(V.k,1.2)))}
   if(b.id==='back')open(P,CH);
@@ -310,7 +315,7 @@ function fromHash(){const m=location.hash.slice(1).split('-'),p=D.players.find(p
   try{
     colours();
     const[r,g]=await Promise.all([load('routes.json',3,40),load('geo.json',40,96)]);
-    D=r[0]??r;try{CL=await(await fetch('clips.json')).json()}catch{CL=[]}fetch('posters.json').then(r=>r.json()).then(a=>{const m=new Map(a.map(x=>[x.id,x.src]));for(const c of CL)c.img=m.get(c.id);document.querySelectorAll('.clip video').forEach(v=>{const i=m.get(v.dataset.v);if(i)v.poster=i})}).catch(()=>{});for(const p of D.players)for(const c of p.chapters){let n=0;for(const s of c.stops){s.no=++n;for(const e of s.legs||[]){e.q=line(e.p);let L=0;for(let i=2;i<e.q.length;i+=2)L+=Math.hypot(e.q[i]-e.q[i-2],e.q[i+1]-e.q[i-1]);e.n=L}}}
+    D=r[0]??r;try{CL=await(await fetch('clips.json')).json()}catch{CL=[]}try{PB=await(await fetch('public.json')).json()}catch{PB={}}fetch('posters.json').then(r=>r.json()).then(a=>{const m=new Map(a.map(x=>[x.id,x.src]));for(const c of CL)c.img=m.get(c.id);document.querySelectorAll('.clip video').forEach(v=>{const i=m.get(v.dataset.v);if(i)v.poster=i})}).catch(()=>{});for(const p of D.players)for(const c of p.chapters){let n=0;for(const s of c.stops){s.no=++n;for(const e of s.legs||[]){e.q=line(e.p);let L=0;for(let i=2;i<e.q.length;i+=2)L+=Math.hypot(e.q[i]-e.q[i-2],e.q[i+1]-e.q[i-1]);e.n=L}}}
     for(const n of['land','deep','shoal','wood','shade','glow','town','sand'])G[n]=whole(g[n]);
     G.bld=chunks(g.bld,1);for(const n of['rh','rm','rs','rt'])G[n]=chunks(g[n],0);
     size();chips();fromHash();addEventListener('hashchange',fromHash);$('load').remove();requestAnimationFrame(tick);
