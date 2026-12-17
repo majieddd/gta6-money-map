@@ -115,12 +115,23 @@ h1{font-size:24px}#who{margin-top:6px}#zoom{bottom:40px}#q{height:44px}.hp{displ
 .dl{min-height:44px;padding:8px 0 4px;font-weight:600;text-align:left;text-decoration:underline;text-underline-offset:3px;justify-self:start}
 details summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}details summary::before{content:'';width:0;height:0;border:6px solid transparent;border-left-color:currentColor;margin-right:6px;transition:transform .15s}details[open] summary::before{transform:rotate(90deg) translateX(2px)}details summary::-webkit-details-marker{display:none}
 .jump{list-style:none;margin:0;padding:0}.jump button{display:grid;grid-template-columns:48px minmax(0,1fr);gap:8px;width:100%;min-height:44px;padding:7px 0;border-top:1px solid var(--line);text-align:left}.jump button:hover{background:var(--soft)}.jump em{font-style:normal;color:var(--dim);font-variant-numeric:tabular-nums}.jump b{display:block}
+.top{display:flex;align-items:center;justify-content:space-between;gap:6px 8px;flex-wrap:wrap}.top h1{font-size:30px}#goneed{padding:0 12px;gap:6px;font-size:15px;white-space:nowrap}#goneed b{font-variant-numeric:tabular-nums}
+.seg{display:flex;gap:3px;padding:3px;border-radius:22px;background:var(--soft);margin:2px 0 8px}.seg button{flex:1 1 auto;min-height:44px;padding:0 8px;border-radius:19px;font-weight:600;font-size:15px;text-align:center;color:var(--dim)}.seg button[aria-pressed=true]{background:var(--p);color:var(--pt)}
+.stops.cut li::before{display:none}.none{padding:14px 0;font-weight:600}
+code{display:block;font:14px/1.4 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere;color:var(--dim)}
+.paths{margin:-6px 0 12px 52px}.paths p{margin:0 0 6px;font-size:15px;line-height:1.35}.path{margin-top:4px}.cp{min-height:44px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.near{margin-top:10px}.near b{display:block}
+#need{position:fixed;inset:0;overflow-y:auto;background:var(--bg);z-index:20}.nw{max-width:1080px;margin:0 auto;padding:22px 20px 60px}.nw h1{font-size:44px;outline:0}.nw .intro{margin:8px 0 14px}.nw .back{margin:0 0 6px}
+.np{display:flex;gap:6px;flex-wrap:wrap}.np button{min-height:44px;padding:0 15px;border-radius:22px;background:var(--soft);font-weight:600}.np b{font-variant-numeric:tabular-nums;margin-left:3px}.np button[aria-pressed=true]{background:var(--c);color:var(--t)}
+.nw section{margin-top:34px}.nw h2{background:var(--p);color:var(--pt);padding:9px 16px 10px;border-radius:10px;display:flex;justify-content:space-between;align-items:baseline;gap:12px}.nw h2 span{font-size:20px}
+.nw ul{list-style:none;margin:0;padding:0}.nw li{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) auto;gap:6px 24px;align-items:start;padding:14px 0;border-top:1px solid var(--line)}.nw li p{margin:3px 0 0}.nw .pay{display:block}
+@media(max-width:699px){.top h1{font-size:24px}}@media(max-width:760px){.nw{padding:14px 16px 48px}.nw h1{font-size:34px}.nw li{grid-template-columns:minmax(0,1fr)}.nw li .btn{justify-self:start}}
 </style>
 </head>
 <body>
 <div id="app">
 <section id="panel" aria-label="Route guide">
-  <div id="head"><h1>Leonida money map</h1>
+  <div id="head"><div class="top"><h1>Leonida money map</h1><button class="btn" id="goneed">Needed shots <b></b></button></div>
   <div id="who" role="group" aria-label="Player"></div>
   <div class="tabs" id="ch" role="tablist" aria-label="Chapter"></div></div>
   <div id="body" tabindex="-1"><p class="intro">Loading the routes…</p></div>
@@ -136,6 +147,7 @@ details summary{min-height:44px;display:flex;align-items:center;font-weight:600;
   <div id="load"><span>Drawing Leonida…</span><progress id="pg" max="100" value="3"></progress></div>
 </section>
 </div>
+<section id="need" aria-label="Needed shots" hidden></section>
 <script src="app.js"></script>
 </body>
 </html>

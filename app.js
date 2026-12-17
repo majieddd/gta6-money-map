@@ -238,7 +238,20 @@ function who(){
 }
 const nameOf=id=>D.players.find(p=>p.id===id)?.name||id;
 const dlBtn=(u,n,t)=>`<button class="dl" data-dl="${esc(u)}" data-n="${esc(n)}">${esc(t)}</button>`;
-function clipHtml(x){return`<figure class="clip"><video data-v="${esc(x.id)}" controls playsinline preload="none" poster="${esc(x.img||'')}" src="clips/${esc(x.id)}.mp4"></video><figcaption><b>${esc(x.title)}</b><span class="pay">${esc(x.pay)}</span>${x.p!==P.id?`<span class="mt">${esc(nameOf(x.p))}'s recording of this job.</span>`:''}${x.note?`<span class="mt">${esc(x.note)}.</span>`:''}<span class="mt">${esc(x.when)}, ${Math.round(x.sec)} seconds</span>${dlBtn('clips/'+x.id+'.mp4',x.full||x.id+'.mp4','Download clip')}</figcaption></figure>`}
+function clipHtml(x){return`<figure class="clip"><video data-v="${esc(x.id)}" controls playsinline preload="none" poster="${esc(x.img||'')}" src="clips/${esc(x.id)}.mp4"></video><figcaption><b>${esc(x.title)}</b><span class="pay">${esc(x.pay)}</span>${x.p!==P.id?`<span class="mt">${esc(nameOf(x.p))}'s recording of this job.</span>`:''}${x.note?`<span class="mt">${esc(x.note)}.</span>`:''}<span class="mt">${esc(x.when)}, ${Math.round(x.sec)} seconds</span>${dlBtn('clips/'+x.id+'.mp4',x.full||x.id+'.mp4','Download clip')}${x.file?pathHtml(x.file,'Source recording, from '+x.tc):''}</figcaption></figure>`}
+/* where a recording sits on the shared drive */
+const pathHtml=(f,l)=>`<div class="path"><span class="mt">${esc(l)}</span><code>${esc(f)}</code><button class="cp" data-cp="${esc((D.root||'')+f)}">Copy full path</button></div>`;
+async function copy(b){const t=b.textContent;try{await navigator.clipboard.writeText(b.dataset.cp);b.textContent='Copied'}catch{const r=document.createRange();r.selectNodeContents(b.previousElementSibling);const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='Path selected. Copy it now.'}setTimeout(()=>{if(b.isConnected)b.textContent=t},2500)}
+/* footage state of one shot: clip, film (shot, file still to come) or need */
+const stOf=(p,c,i)=>CL.some(x=>x.stops.includes(p.id+'-'+c.id+'-'+(i+1)))?'clip':c.stops[i].up?'film':'need';
+const tally=(p,cs=p.chapters)=>{const n={have:0,need:0};for(const c of cs)c.stops.forEach((s,i)=>n[stOf(p,c,i)==='need'?'need':'have']++);return n};
+let FILT=['have','need'].includes(store.get('leonida-filter'))?store.get('leonida-filter'):'all';
+function routeHtml(){
+  const c=P.chapters[CH],n=tally(P,[c]),t=tally(P),show=c.stops.map((s,i)=>[s,i,stOf(P,c,i)]).filter(([,,k])=>FILT==='all'||(FILT==='need')===(k==='need'));
+  return`<div class="seg" role="group" aria-label="Filter shots by footage">${[['all','All',c.stops.length],['have','Has footage',n.have],['need','Still needed',n.need]].map(([k,l,m])=>`<button data-f="${k}" aria-pressed="${FILT===k}">${l} ${m}</button>`).join('')}</div>
+  <p class="mt">${esc(P.name)} in every chapter: ${t.have} with footage, ${t.need} still needed.</p>
+  ${show.length?`<ol class="stops${FILT==='all'?'':' cut'}">${show.map(([s,i,k])=>{const v=clipsFor(key(i+1)),f=v.filter(x=>x.file);return`<li class="${done.has(key(i))?'done':''}"><button data-s="${i}"><span class="n ${s.x==null?'any':''}">${esc(s.no)}</span><span><span class="tt">${esc(s.title)}</span><span class="mt">${s.pay?`<span class="pay">${esc(s.pay)}</span> · `:''}${esc(s.where||'Anywhere')} · ${k==='need'?'Still needed':`<span class="pay">${k==='film'?'Filmed, clip to come':(noPay(v)?'Clip, no payout':'Payout on video')+(v.every(x=>x.p!==P.id)?`, ${esc([...new Set(v.map(x=>nameOf(x.p)))].join(' and '))}\'s clip`:'')}</span>`}</span></span></button>${f.length?`<div class="paths">${f.map(x=>`<p><b>${esc(x.title)}</b>, from ${esc(x.tc)}<code>${esc(x.file)}</code></p>`).join('')}</div>`:k==='film'&&s.up.by?`<div class="paths"><p><b>${esc(s.up.by)}</b><code>${esc(s.up.t)}</code></p></div>`:''}</li>`}).join('')}</ol>`:`<p class="none">${FILT==='need'?'Every shot in this chapter has footage.':'No shots in this chapter have footage yet.'}</p>`}`;
+}
 /* every paid moment of one person, back to back, with a jump list */
 function fullHtml(){
   const f=FULL.find(x=>x.p===P.id);if(!f)return'';const paid=!noPay(CL.filter(x=>x.p===P.id)),by=new Map(CL.map(x=>[x.id,x]));
@@ -266,11 +279,11 @@ function listView(){
   <div class="row"><button class="btn pri" id="ride">Ride along</button>${far?`<span class="mt">${dist(far)} from start to finish</span>`:''}</div>
   ${c.start?`<p class="mt" style="margin-top:12px">Starts at ${esc(c.start.n)}.</p>`:''}
   ${fullHtml()}
-  <h3>The route</h3>${c.stops.every((s,i)=>clipsFor(key(i+1)).length)?'':'<p class="mt">Stops marked "No clip yet" haven\'t been recorded by the team.</p>'}
-  <ol class="stops">${c.stops.map((s,i)=>`<li class="${done.has(key(i))?'done':''}"><button data-s="${i}"><span class="n ${s.x==null?'any':''}">${esc(s.no)}</span><span><span class="tt">${esc(s.title)}</span><span class="mt">${s.pay?`<span class="pay">${esc(s.pay)}</span> · `:''}${esc(s.where||'Anywhere')}${(v=>v.length?` · <span class="pay">${noPay(v)?'Clip, no payout':'Payout on video'}</span>`:' · No clip yet')(clipsFor(key(i+1)))}</span></span></button></li>`).join('')}</ol>
+  <h3>The route</h3>${D.root?'<p class="mt" style="margin-bottom:8px">File paths start in the Gaming folder on the shared drive.</p>':''}<div id="route">${routeHtml()}</div>
   ${clipsFor().length?`<h3 id="paid">${noPay(clipsFor())?'On camera':'Payouts on camera'}</h3><p class="mt">Raw gameplay from ${esc(P.name)}'s own recordings, with game sound only.${noPay(clipsFor())?(noPay(CL.filter(x=>x.p===P.id))?` ${esc(P.name)} never gets paid in what we have, so these show the work and the balance.`:' We have no payout on camera for this chapter, so this shows the balance.'):''}</p>${clipsFor().map(clipHtml).join('')}`:''}
   <p class="src" style="margin-top:22px">${esc(D.note)}</p>`;
 }
+const nearHtml=s=>`<div class="near"><b>Closest footage</b>${esc(s.near)}${(s.nearF||[]).map(f=>pathHtml(f,'Recording')).join('')}</div>`;
 function stopView(){
   const c=P.chapters[CH],s=c.stops[SEL],i=SEL;
   let dn=0;
@@ -284,7 +297,8 @@ function stopView(){
   ${s.tag?`<p class="mt">${esc(s.tag)}.</p>`:''}
   ${s.pay?`<div class="money">${esc(s.pay)}</div>`:''}
   ${s.shows?`<h3>When the money shows</h3><p>${esc(s.shows)}</p>`:''}
-  ${vids.length?`<h3>${noPay(vids)?'Watch it happen':'Watch it get paid'}</h3>${vids.map(clipHtml).join('')}`:'<div class="note"><b>No clip yet</b>Nobody on the team has recorded this one.</div>'}
+  ${vids.length?`<h3>${noPay(vids)?'Watch it happen':'Watch it get paid'}</h3>${vids.map(clipHtml).join('')}`:s.up?`<div class="note"><b>Filmed, clip to come</b>${esc(s.up.d)}${s.up.by?`<span class="mt">${esc(s.up.by)} as ${esc(s.up.t)}</span>`:''}</div>`:`<div class="note"><b>Still needed</b>Nobody on the team has recorded this one.${s.near?nearHtml(s):''}</div>`}
+  ${s.notes?`<h3>More on our footage</h3><p>${esc(s.notes)}</p>${(s.noteF||[]).map(f=>pathHtml(f,'Recording')).join('')}`:''}
   <dl class="facts">${facts.map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl>
   ${s.conf?`<div class="note"><b>${esc(s.conf[0])}</b>${esc(s.conf[1])}</div>`:''}
   ${there}
@@ -307,7 +321,8 @@ $('who').onclick=e=>{const b=e.target.closest('button');if(b){const p=D.players[
 $('ch').onclick=e=>{const b=e.target.closest('button');if(b)open(P,+b.dataset.i)};
 panel.onclick=e=>{
   const b=e.target.closest('button');if(!b)return;const c=P.chapters[CH];
-  if(b.dataset.dl)return save(b);
+  if(b.dataset.dl)return save(b);if(b.dataset.cp)return copy(b);
+  if(b.dataset.f){FILT=b.dataset.f;store.set('leonida-filter',FILT);$('route').innerHTML=routeHtml();return $('route').querySelector(`[data-f=${FILT}]`).focus()}
   if(b.dataset.t){const v=$('longvid').querySelector('video');v.currentTime=+b.dataset.t;v.play().catch(()=>{});return v.scrollIntoView({block:'nearest'})}
   if(b.dataset.s)return open(P,CH,+b.dataset.s);
   if(b.dataset.d){const L=c.stops[SEL].legs,d=[0,1].flatMap(g=>L.filter(l=>(l.g||0)===g)).flatMap(l=>l.dirs||[])[b.dataset.d];HOT={...d,t:1};stopPlay();return fly(d.x+O,O-d.y,Math.max(.7,Math.min(V.k,1.2)))}
@@ -328,7 +343,27 @@ q.oninput=()=>{
   if(!o.length){const l=document.createElement('li');l.textContent='Nothing found. Try a place, a job or a district.';l.style.padding='10px';res.append(l)}
 };
 q.onkeydown=e=>{if(e.key==='Escape'){q.value='';res.innerHTML=''}if(e.key==='Enter')res.querySelector('button')?.click()};
-function fromHash(){const m=location.hash.slice(1).split('-'),p=D.players.find(p=>p.id===m[0])||D.players[0],c=Math.max(0,p.chapters.findIndex(c=>c.id===m[1])),n=+m[2];open(p,c,n>=1&&n<=p.chapters[c].stops.length?n-1:-1)}
+/* ---------- needed shots ---------- */
+const np=$('need');let NW='',SEEN=0;
+function needView(){
+  const ps=D.players.map(p=>({p,l:p.chapters.map(c=>({c,s:c.stops.map((s,i)=>[s,i]).filter(([s,i])=>stOf(p,c,i)==='need')})).filter(x=>x.s.length)})).map(x=>({...x,n:x.l.reduce((n,c)=>n+c.s.length,0)})),all=ps.reduce((n,x)=>n+x.n,0),film=D.players.reduce((n,p)=>n+p.chapters.reduce((m,c)=>m+c.stops.filter(s=>s.up).length,0),0);
+  const np0=D.players.reduce((n,p)=>n+p.chapters.reduce((m,c)=>m+c.stops.filter((s,i)=>{const v=CL.filter(x=>x.stops.includes(p.id+'-'+c.id+'-'+(i+1)));return v.length&&noPay(v)}).length,0),0);
+  if(!ps.some(x=>x.p.id===NW))NW='';
+  np.innerHTML=`<div class="nw"><button class="back" data-back>‹ Back to the map</button><h1 tabindex="-1">Needed shots</h1>
+  <p class="intro">${all} shots nobody on the team has footage for yet.${film?` ${film} more are filmed and waiting for their video files, so they aren't listed.`:''}${np0?` Another ${np0} have a clip that doesn't show the money.`:''}</p>
+  <div class="np" role="group" aria-label="Show one player">${[{p:{id:'',name:'Everyone'},n:all},...ps].map(({p,n})=>`<button data-w="${esc(p.id)}" aria-pressed="${NW===p.id}" style="--c:${esc(p.c||'var(--ink)')};--t:${esc(p.t||'var(--bg)')}">${esc(p.name)} <b>${n}</b></button>`).join('')}</div>
+  ${ps.filter(x=>!NW||x.p.id===NW).map(({p,l,n})=>`<section style="--p:${esc(p.c)};--pt:${esc(p.t)}"><h2>${esc(p.name)}<span>${n} ${n===1?'shot':'shots'}</span></h2>${n?l.map(({c,s})=>`<h3>${esc(c.title.split(', ').pop())}</h3><ul>${s.map(([s,i])=>`<li><div><b class="tt">${esc(s.title)}</b><p>${esc(s.text)}</p>${s.near?nearHtml(s):''}</div><div class="nf"><span class="pay">${esc(s.pay||s.type)}</span><span class="mt">${esc(s.where||'Anywhere')}</span>${s.tag?`<span class="mt">${esc(s.tag)}</span>`:''}</div><button class="btn" data-go="${esc(p.id)}-${esc(c.id)}-${i+1}">Show on map</button></li>`).join('')}</ul>`).join(''):'<p class="none">Every shot has footage.</p>'}</section>`).join('')}</div>`;
+}
+function showNeed(w){NW=w||'';stopPlay();needView();np.hidden=false;$('app').inert=true;np.scrollTop=0;np.querySelector('h1').focus({preventScroll:true})}
+function hideNeed(){if(np.hidden)return;np.hidden=true;$('app').inert=false}
+$('goneed').onclick=()=>{location.hash='needed'};
+np.onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.cp)return copy(b);
+  if(b.dataset.go)return void(location.hash=b.dataset.go);
+  if('back'in b.dataset)return void(location.hash=P.id+'-'+P.chapters[CH].id+(SEL>=0?'-'+(SEL+1):''));
+  if('w'in b.dataset){NW=b.dataset.w;try{history.replaceState(null,'','#needed'+(NW?'-'+NW:''))}catch{}needView();np.querySelector(`[data-w="${NW}"]`).focus({preventScroll:true})}};
+np.onkeydown=e=>{if(e.key==='Escape')np.querySelector('[data-back]').click()};
+function fromHash(){if(location.hash.startsWith('#needed')){const h=location.hash;if(!SEEN){open(D.players[0],0);try{history.replaceState(null,'',h)}catch{}}SEEN=1;return showNeed(h.split('-')[1])}SEEN=1;hideNeed();const m=location.hash.slice(1).split('-'),p=D.players.find(p=>p.id===m[0])||D.players[0],c=Math.max(0,p.chapters.findIndex(c=>c.id===m[1])),n=+m[2];open(p,c,n>=1&&n<=p.chapters[c].stops.length?n-1:-1)}
 
 /* ---------- start ---------- */
 (async()=>{
@@ -338,7 +373,7 @@ function fromHash(){const m=location.hash.slice(1).split('-'),p=D.players.find(p
     D=r[0]??r;try{CL=await(await fetch('clips.json')).json()}catch{CL=[]}try{FULL=await(await fetch('full.json')).json()}catch{FULL=[]}fetch('posters.json').then(r=>r.json()).then(a=>{const m=new Map(a.map(x=>[x.id,x.src]));for(const c of CL)c.img=m.get(c.id);document.querySelectorAll('.clip video').forEach(v=>{const i=m.get(v.dataset.v);if(i)v.poster=i})}).catch(()=>{});for(const p of D.players)for(const c of p.chapters){let n=0;for(const s of c.stops){s.no=++n;for(const e of s.legs||[]){e.q=line(e.p);let L=0;for(let i=2;i<e.q.length;i+=2)L+=Math.hypot(e.q[i]-e.q[i-2],e.q[i+1]-e.q[i-1]);e.n=L}}}
     for(const n of['land','deep','shoal','wood','shade','glow','town','sand'])G[n]=whole(g[n]);
     G.bld=chunks(g.bld,1);for(const n of['rh','rm','rs','rt'])G[n]=chunks(g[n],0);
-    size();chips();fromHash();addEventListener('hashchange',fromHash);$('load').remove();requestAnimationFrame(tick);
+    size();chips();$('goneed').lastElementChild.textContent=D.players.reduce((n,p)=>n+tally(p).need,0);fromHash();addEventListener('hashchange',fromHash);$('load').remove();requestAnimationFrame(tick);
     document.fonts?.ready.then(()=>dirty=true);
   }catch(e){$('load').textContent='The map could not load. Reload the page to try again.';panel.textContent='The routes could not load. Reload the page to try again.';console.error(e)}
 })();
