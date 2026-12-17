@@ -1,12 +1,15 @@
 # Leonida money map
 
-Interactive GTA 6 map: where each player goes to make money, chapter by chapter, with directions and gameplay footage for all 134 stops.
+Interactive GTA 6 map: where each player goes to make money, chapter by chapter, with directions for all 134 stops and real gameplay clips to watch and download.
 
 **Open the map:** https://majieddd.github.io/gta6-money-map/
 
 ## Footage
 
-- **Our own recordings:** 96 clips. `clips/` holds the lighter previews the page plays, and the full-quality clips are in [Releases](https://github.com/majieddd/gta6-money-map/releases/tag/full-quality).
-- **Public gameplay:** 109 stops we haven't recorded ourselves play a moment from another creator's YouTube video. The page embeds the video from YouTube and names the creator. No copies are stored here. The footage belongs to its creators, so ask them before using it in a video of your own. `public.json` lists every video with its start, end and money second.
+Everything comes from the team's own recordings, with game sound only.
 
-Map data: [gtadb.org and all contributors](https://gtadb.org), CC BY 4.0.
+- **Full-length videos:** one per person, with every payout we have back to back. `full/` holds the copies the page plays.
+- **Clips:** 96 of them, shown at 37 of the 134 stops. `clips/` holds the copies the page plays. The other 97 stops haven't been recorded yet, and the page says so.
+- **Full quality:** the download buttons fetch the full-quality files, up to 1440p, from [Releases](https://github.com/majieddd/gta6-money-map/releases/tag/full-quality).
+
+Map data: gtadb.org and all contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0). Routes and labels added.
