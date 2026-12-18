@@ -275,7 +275,7 @@ function noPay(v){return v.every(x=>x.kind==='none')}
 function clipsFor(k){return k?CL.filter(x=>x.stops.includes(k)):CL.filter(x=>x.p===P.id&&x.c===P.chapters[CH].id)}
 function listView(){
   const c=P.chapters[CH],far=c.stops.flatMap(s=>s.legs||[]).reduce((n,e)=>n+e.n,0);
-  panel.innerHTML=`<h2>${esc(c.title)}</h2><p class="intro" style="margin-top:8px">${esc(c.intro)}</p>
+  xclear();panel.innerHTML=`<h2>${esc(c.title)}</h2><p class="intro" style="margin-top:8px">${esc(c.intro)}</p>
   <div class="row"><button class="btn pri" id="ride">Ride along</button>${far?`<span class="mt">${dist(far)} from start to finish</span>`:''}</div>
   ${c.start?`<p class="mt" style="margin-top:12px">Starts at ${esc(c.start.n)}.</p>`:''}
   ${fullHtml()}
@@ -291,13 +291,14 @@ function stopView(){
   const there=way(0,'Getting there'),paid=way(1,s.paidH||'Cash in',s.paidT);
   const vids=clipsFor(key(i+1));
   const facts=[['Where',s.where],['Play as',s.as],['Unlocks',s.unlock],['Best time',s.time],['Bring',s.bring],['Type',s.type],['Our footage',s.foot]].filter(x=>x[1]);
-  panel.innerHTML=`<button class="back" id="back">‹ ${esc(c.title)}</button>
+  xclear();panel.innerHTML=`<button class="back" id="back">‹ ${esc(c.title)}</button>
   <h2>${esc(s.no)}. ${esc(s.title)}</h2>
   <p style="margin:8px 0 0">${esc(s.text)}</p>
   ${s.tag?`<p class="mt">${esc(s.tag)}.</p>`:''}
   ${s.pay?`<div class="money">${esc(s.pay)}</div>`:''}
   ${s.shows?`<h3>When the money shows</h3><p>${esc(s.shows)}</p>`:''}
   ${vids.length?`<h3>${noPay(vids)?'Watch it happen':'Watch it get paid'}</h3>${vids.map(clipHtml).join('')}`:s.up?`<div class="note"><b>Filmed, clip to come</b>${esc(s.up.d)}${s.up.by?`<span class="mt">${esc(s.up.by)} as ${esc(s.up.t)}</span>`:''}</div>`:`<div class="note"><b>Still needed</b>Nobody on the team has recorded this one.${s.near?nearHtml(s):''}</div>`}
+  ${xsHtml(key(i+1))}
   ${s.notes?`<h3>More on our footage</h3><p>${esc(s.notes)}</p>${(s.noteF||[]).map(f=>pathHtml(f,'Recording')).join('')}`:''}
   <dl class="facts">${facts.map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl>
   ${s.conf?`<div class="note"><b>${esc(s.conf[0])}</b>${esc(s.conf[1])}</div>`:''}
@@ -309,6 +310,7 @@ function stopView(){
   ${s.alt&&s.alt.length?`<h3>${esc(s.altT||'Other places that work')}</h3><p>${s.alt.map(a=>esc(a.n)).join(', ')}. They're the open circles on the map.</p>`:''}
   <div class="row" style="margin-top:20px"><button class="btn" id="prev" ${i?'':'hidden'}>Previous</button><button class="btn pri" id="next">${i<c.stops.length-1?'Next stop':'Back to the list'}</button><button class="btn" id="tick" aria-pressed="${done.has(key(i))}">${done.has(key(i))?'Done ✓':'Mark as done'}</button><button class="btn" id="ride">Ride along</button></div>
   ${s.src&&s.src.length?`<h3>Guides this came from</h3><p class="src">${s.src.map(u=>{let h=u;try{const q=new URL(u);h=q.hostname.replace('www.','')}catch{return''}return h}).filter((h,n,A)=>h&&A.indexOf(h)===n).map(esc).join(', ')}.</p>`:''}`;
+  xmount();
 }
 function open(p,c,s,quiet){
   const np=p!==P||c!==CH;P=p;CH=cl(c,0,p.chapters.length-1);SEL=s??-1;HOT=null;if(!quiet)stopPlay();
@@ -343,6 +345,30 @@ q.oninput=()=>{
   if(!o.length){const l=document.createElement('li');l.textContent='Nothing found. Try a place, a job or a district.';l.style.padding='10px';res.append(l)}
 };
 q.onkeydown=e=>{if(e.key==='Escape'){q.value='';res.innerHTML=''}if(e.key==='Enter')res.querySelector('button')?.click()};
+/* ---------- extra footage: stand-ins from online and unused clips of ours, kept on a page of their own ---------- */
+let XS=[],XE=[],XEMB=null;const XL=document.querySelector('meta[name=extra-footage]')?.content||'',XLIVE=!!window.claude?.use;
+const xFor=k=>XS.filter(x=>x.for.includes(k));
+async function xembed(el,input){try{const em=await claude.use('embed');if(!em?.render||!el.isConnected)return null;const h=await em.render(el,{server:'Artifacts',tool:'render_artifact',input:input?{slug:XL,input}:{slug:XL}});if(!el.isConnected){h?.remove?.();return null}return h}catch(e){return null}}
+function xclear(){for(const h of XE)try{h?.remove?.()}catch{}XE=[]}
+async function xmount(){if(!XLIVE)return;for(const el of panel.querySelectorAll('.xs[data-x]')){const h=await xembed(el,{only:el.dataset.x});if(h)XE.push(h)}}
+function xsHtml(k){
+  const v=xFor(k);if(!v.length||!XL)return'';const web=v.filter(x=>x.kind==='web'),own=v.filter(x=>x.kind==='own');
+  const one=x=>XLIVE?`<div class="xs" data-x="${esc(x.id)}" title="${esc(x.event)}"><a href="${esc(XL)}">Open this clip in Extra footage</a></div>`
+   :`<figure class="clip"><video controls playsinline preload="none" poster="extra/clips/${esc(x.id)}.jpg" src="extra/clips/${esc(x.id)}.mp4"></video><figcaption><b>${esc(x.event)}</b><span class="pay">${esc(x.pay)}</span><span class="mt">${x.kind==='web'?`From "${esc(x.src.v)}"${x.src.by?` by ${esc(x.src.by)}`:''}, Internet Archive item ${esc(x.src.item)}, ${esc(x.src.at)}.`:`${esc(x.src.rec)}, at ${esc(x.src.tc)}.`}</span>${x.kind==='own'?pathHtml(x.src.path,'Recording'):''}${dlBtn('extra/clips/'+x.id+'.mp4',x.name,'Download clip')}</figcaption></figure>`;
+  return(own.length?`<h3>More from our recordings</h3><p class="mt xin">Money moments of ours that the clips above don't use yet. They're also on the Extra footage page.</p>${own.map(one).join('')}`:'')
+   +(web.length?`<h3>Stand-in footage from online</h3><p class="mt xin">Not our cast. Somebody else's playthrough of the same job, kept until the team records it. All stand-ins are on the Extra footage page.</p>${web.map(one).join('')}`:'');
+}
+const xv=$('xtra');
+function showExtra(){hideNeed();stopPlay();
+  if(!xv.firstChild){const o=XS.filter(x=>x.kind==='own').length;xv.innerHTML=`<div class="nw"><button class="back" data-back>‹ Back to the map</button><h1 tabindex="-1">Extra footage</h1>
+  <p class="intro">${XS.length} money clips no stop uses yet: ${XS.length-o} stand-ins from other people's playthroughs online, and ${o} from our own recordings. Each one says what happens, what it pays, which shot it could fill and where it came from.</p><div id="xemb" title="Extra footage"><a href="${esc(XL)}">Open the Extra footage page</a></div></div>`;
+   if(XLIVE)xembed($('xemb')).then(h=>XEMB=h)}
+  xv.hidden=false;$('app').inert=true;xv.scrollTop=0;xv.querySelector('h1').focus({preventScroll:true})}
+function hideExtra(){if(xv.hidden)return;xv.hidden=true;$('app').inert=!np.hidden}
+xv.onclick=e=>{const b=e.target.closest('button');if(b&&'back'in b.dataset)location.hash=P.id+'-'+P.chapters[CH].id+(SEL>=0?'-'+(SEL+1):'')};
+xv.onkeydown=e=>{if(e.key==='Escape')xv.querySelector('[data-back]').click()};
+$('goextra').onclick=()=>{if(XLIVE)location.hash='extra';else location.href=XL};
+
 /* ---------- needed shots ---------- */
 const np=$('need');let NW='',SEEN=0;
 function needView(){
@@ -350,9 +376,9 @@ function needView(){
   const np0=D.players.reduce((n,p)=>n+p.chapters.reduce((m,c)=>m+c.stops.filter((s,i)=>{const v=CL.filter(x=>x.stops.includes(p.id+'-'+c.id+'-'+(i+1)));return v.length&&noPay(v)}).length,0),0);
   if(!ps.some(x=>x.p.id===NW))NW='';
   np.innerHTML=`<div class="nw"><button class="back" data-back>‹ Back to the map</button><h1 tabindex="-1">Needed shots</h1>
-  <p class="intro">${all} shots nobody on the team has footage for yet.${film?` ${film} more are filmed and waiting for their video files, so they aren't listed.`:''}${np0?` Another ${np0} have a clip that doesn't show the money.`:''}</p>
+  <p class="intro">${all} shots nobody on the team has footage for yet.${(n=>n?` ${n} of them have stand-in footage from online for now: open the shot to watch it.`:'')(ps.reduce((m,x)=>m+x.l.reduce((k,c)=>k+c.s.filter(([s,i])=>xFor(x.p.id+'-'+c.c.id+'-'+(i+1)).some(y=>y.kind==='web')).length,0),0))}${film?` ${film} more are filmed and waiting for their video files, so they aren't listed.`:''}${np0?` Another ${np0} have a clip that doesn't show the money.`:''}</p>
   <div class="np" role="group" aria-label="Show one player">${[{p:{id:'',name:'Everyone'},n:all},...ps].map(({p,n})=>`<button data-w="${esc(p.id)}" aria-pressed="${NW===p.id}" style="--c:${esc(p.c||'var(--ink)')};--t:${esc(p.t||'var(--bg)')}">${esc(p.name)} <b>${n}</b></button>`).join('')}</div>
-  ${ps.filter(x=>!NW||x.p.id===NW).map(({p,l,n})=>`<section style="--p:${esc(p.c)};--pt:${esc(p.t)}"><h2>${esc(p.name)}<span>${n} ${n===1?'shot':'shots'}</span></h2>${n?l.map(({c,s})=>`<h3>${esc(c.title.split(', ').pop())}</h3><ul>${s.map(([s,i])=>`<li><div><b class="tt">${esc(s.title)}</b><p>${esc(s.text)}</p>${s.near?nearHtml(s):''}</div><div class="nf"><span class="pay">${esc(s.pay||s.type)}</span><span class="mt">${esc(s.where||'Anywhere')}</span>${s.tag?`<span class="mt">${esc(s.tag)}</span>`:''}</div><button class="btn" data-go="${esc(p.id)}-${esc(c.id)}-${i+1}">Show on map</button></li>`).join('')}</ul>`).join(''):'<p class="none">Every shot has footage.</p>'}</section>`).join('')}</div>`;
+  ${ps.filter(x=>!NW||x.p.id===NW).map(({p,l,n})=>`<section style="--p:${esc(p.c)};--pt:${esc(p.t)}"><h2>${esc(p.name)}<span>${n} ${n===1?'shot':'shots'}</span></h2>${n?l.map(({c,s})=>`<h3>${esc(c.title.split(', ').pop())}</h3><ul>${s.map(([s,i])=>`<li><div><b class="tt">${esc(s.title)}</b><p>${esc(s.text)}</p>${s.near?nearHtml(s):''}${xFor(p.id+'-'+c.id+'-'+(i+1)).filter(x=>x.kind==='web').length?'<span class="xt">Stand-in from online on this stop</span>':''}</div><div class="nf"><span class="pay">${esc(s.pay||s.type)}</span><span class="mt">${esc(s.where||'Anywhere')}</span>${s.tag?`<span class="mt">${esc(s.tag)}</span>`:''}</div><button class="btn" data-go="${esc(p.id)}-${esc(c.id)}-${i+1}">Show on map</button></li>`).join('')}</ul>`).join(''):'<p class="none">Every shot has footage.</p>'}</section>`).join('')}</div>`;
 }
 function showNeed(w){NW=w||'';stopPlay();needView();np.hidden=false;$('app').inert=true;np.scrollTop=0;np.querySelector('h1').focus({preventScroll:true})}
 function hideNeed(){if(np.hidden)return;np.hidden=true;$('app').inert=false}
@@ -363,17 +389,17 @@ np.onclick=e=>{const b=e.target.closest('button');if(!b)return;
   if('back'in b.dataset)return void(location.hash=P.id+'-'+P.chapters[CH].id+(SEL>=0?'-'+(SEL+1):''));
   if('w'in b.dataset){NW=b.dataset.w;try{history.replaceState(null,'','#needed'+(NW?'-'+NW:''))}catch{}needView();np.querySelector(`[data-w="${NW}"]`).focus({preventScroll:true})}};
 np.onkeydown=e=>{if(e.key==='Escape')np.querySelector('[data-back]').click()};
-function fromHash(){if(location.hash.startsWith('#needed')){const h=location.hash;if(!SEEN){open(D.players[0],0);try{history.replaceState(null,'',h)}catch{}}SEEN=1;return showNeed(h.split('-')[1])}SEEN=1;hideNeed();const m=location.hash.slice(1).split('-'),p=D.players.find(p=>p.id===m[0])||D.players[0],c=Math.max(0,p.chapters.findIndex(c=>c.id===m[1])),n=+m[2];open(p,c,n>=1&&n<=p.chapters[c].stops.length?n-1:-1)}
+function fromHash(){if(location.hash==='#extra'&&XL&&XLIVE){if(!SEEN){open(D.players[0],0);try{history.replaceState(null,'','#extra')}catch{}}SEEN=1;return showExtra()}hideExtra();if(location.hash.startsWith('#needed')){const h=location.hash;if(!SEEN){open(D.players[0],0);try{history.replaceState(null,'',h)}catch{}}SEEN=1;return showNeed(h.split('-')[1])}SEEN=1;hideNeed();const m=location.hash.slice(1).split('-'),p=D.players.find(p=>p.id===m[0])||D.players[0],c=Math.max(0,p.chapters.findIndex(c=>c.id===m[1])),n=+m[2];open(p,c,n>=1&&n<=p.chapters[c].stops.length?n-1:-1)}
 
 /* ---------- start ---------- */
 (async()=>{
   try{
     colours();
     const[r,g]=await Promise.all([load('routes.json',3,40),load('geo.json',40,96)]);
-    D=r[0]??r;try{CL=await(await fetch('clips.json')).json()}catch{CL=[]}try{FULL=await(await fetch('full.json')).json()}catch{FULL=[]}fetch('posters.json').then(r=>r.json()).then(a=>{const m=new Map(a.map(x=>[x.id,x.src]));for(const c of CL)c.img=m.get(c.id);document.querySelectorAll('.clip video').forEach(v=>{const i=m.get(v.dataset.v);if(i)v.poster=i})}).catch(()=>{});for(const p of D.players)for(const c of p.chapters){let n=0;for(const s of c.stops){s.no=++n;for(const e of s.legs||[]){e.q=line(e.p);let L=0;for(let i=2;i<e.q.length;i+=2)L+=Math.hypot(e.q[i]-e.q[i-2],e.q[i+1]-e.q[i-1]);e.n=L}}}
+    D=r[0]??r;try{CL=await(await fetch('clips.json')).json()}catch{CL=[]}try{FULL=await(await fetch('full.json')).json()}catch{FULL=[]}try{XS=(await(await fetch('xstand.json')).json()).items||[]}catch{XS=[]}fetch('posters.json').then(r=>r.json()).then(a=>{const m=new Map(a.map(x=>[x.id,x.src]));for(const c of CL)c.img=m.get(c.id);document.querySelectorAll('.clip video').forEach(v=>{const i=m.get(v.dataset.v);if(i)v.poster=i})}).catch(()=>{});for(const p of D.players)for(const c of p.chapters){let n=0;for(const s of c.stops){s.no=++n;for(const e of s.legs||[]){e.q=line(e.p);let L=0;for(let i=2;i<e.q.length;i+=2)L+=Math.hypot(e.q[i]-e.q[i-2],e.q[i+1]-e.q[i-1]);e.n=L}}}
     for(const n of['land','deep','shoal','wood','shade','glow','town','sand'])G[n]=whole(g[n]);
     G.bld=chunks(g.bld,1);for(const n of['rh','rm','rs','rt'])G[n]=chunks(g[n],0);
-    size();chips();$('goneed').lastElementChild.textContent=D.players.reduce((n,p)=>n+tally(p).need,0);fromHash();addEventListener('hashchange',fromHash);$('load').remove();requestAnimationFrame(tick);
+    size();chips();$('goneed').lastElementChild.textContent=D.players.reduce((n,p)=>n+tally(p).need,0);if(XL&&XS.length){$('goextra').hidden=false;$('goextra').lastElementChild.textContent=XS.length}fromHash();addEventListener('hashchange',fromHash);$('load').remove();requestAnimationFrame(tick);
     document.fonts?.ready.then(()=>dirty=true);
   }catch(e){$('load').textContent='The map could not load. Reload the page to try again.';panel.textContent='The routes could not load. Reload the page to try again.';console.error(e)}
 })();
