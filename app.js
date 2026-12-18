@@ -257,7 +257,7 @@ function fullHtml(){
   const f=FULL.find(x=>x.p===P.id);if(!f)return'';const paid=!noPay(CL.filter(x=>x.p===P.id)),by=new Map(CL.map(x=>[x.id,x]));
   return`<h3>${paid?`All of ${esc(P.name)}'s money, back to back`:`${esc(P.name)}'s full-length video`}</h3>
   ${paid?'':`<p class="mt" style="margin-bottom:8px">${esc(P.name)} never gets paid in the recordings we have, so this shows the work and the balance.</p>`}
-  <figure class="clip" id="longvid"><video data-v="${esc(f.poster)}" controls playsinline preload="none" poster="${esc(by.get(f.poster)?.img||'')}" src="${esc(f.src)}"></video><figcaption><span class="mt">${f.seg.length} moments, ${ms(Math.round(f.sec))}. Game sound only.</span>${dlBtn(f.src,f.name,'Download full-length video')}
+  <figure class="clip" id="longvid"><video data-v="${esc(f.poster)}" controls playsinline preload="none" poster="${esc(by.get(f.poster)?.img||'')}" src="${esc(f.src)}"></video><figcaption><span class="mt">${f.seg.length} moments, ${ms(Math.round(f.sec))}. Game sound only.</span>${dlBtn(f.src,f.name,'Download full-length video')}${document.querySelector('meta[name=route-videos]')?dlBtn('',P.name+'-route-with-stand-ins.mp4','Download every stop, stand-ins included'):''}
   <details><summary>Jump to a moment</summary><ol class="jump">${f.seg.map(s=>{const x=by.get(s.id);return`<li><button data-t="${s.t}"><em>${ms(Math.floor(s.t))}</em><span>${esc(x.title)}<b>${esc(x.pay)}</b></span></button></li>`}).join('')}</ol></details></figcaption></figure>`;
 }
 async function save(b){
