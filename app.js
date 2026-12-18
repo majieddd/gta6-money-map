@@ -243,14 +243,26 @@ function clipHtml(x){return`<figure class="clip"><video data-v="${esc(x.id)}" co
 const pathHtml=(f,l)=>`<div class="path"><span class="mt">${esc(l)}</span><code>${esc(f)}</code><button class="cp" data-cp="${esc((D.root||'')+f)}">Copy full path</button></div>`;
 async function copy(b){const t=b.textContent;try{await navigator.clipboard.writeText(b.dataset.cp);b.textContent='Copied'}catch{const r=document.createRange();r.selectNodeContents(b.previousElementSibling);const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='Path selected. Copy it now.'}setTimeout(()=>{if(b.isConnected)b.textContent=t},2500)}
 /* footage state of one shot: clip, film (shot, file still to come) or need */
-const stOf=(p,c,i)=>CL.some(x=>x.stops.includes(p.id+'-'+c.id+'-'+(i+1)))?'clip':c.stops[i].up?'film':'need';
+const auto=(p,c,i)=>CL.some(x=>x.stops.includes(p.id+'-'+c.id+'-'+(i+1)))?'clip':c.stops[i].up?'film':'need';
+/* team check-offs: a shot somebody ticked as recorded, whose clip isn't on the site yet ('mark' counts as having footage) */
+const HAVE=new Map(),HBUSY=new Set(),HLOCAL=!window.claude?.use;let HDB=null,HST=HLOCAL?'ok':'wait';
+const stOf=(p,c,i)=>{const a=auto(p,c,i);return a==='need'&&HAVE.has(p.id+'-'+c.id+'-'+(i+1))?'mark':a};
+const hvBox=(k,t='We have it')=>`<label class="hv"><input type="checkbox" data-have="${esc(k)}"${HAVE.has(k)?' checked':''}${HST==='ok'?'':' disabled'}><span>${esc(t)}</span></label>`;
+const hvNote=()=>HLOCAL?'The team\'s check-offs from the private map are copied here each time the site is updated. A box you tick or untick here saves in this browser only.':HST==='ok'?'Check-offs are shared with everyone who can open this map.':HST==='wait'?'Loading the team\'s check-offs…':HST==='ro'?'You can see the team\'s check-offs, but your access to this map doesn\'t let you change them.':'The team\'s check-offs can\'t be reached right now, so they can\'t be changed.';
+const stopAt=k=>{const[a,b,n]=String(k).split('-'),c=D.players.find(x=>x.id===a)?.chapters.find(x=>x.id===b);return c?.stops[+n-1]};
+function hvKey(id,v){const s=stopAt(id);if(!v||!v.t||(s&&s.title===v.t))return id;const p=D.players.find(x=>x.id===(v.p||String(id).split('-')[0]));if(p)for(const c of p.chapters){const i=c.stops.findIndex(x=>x.title===v.t);if(i>=0)return p.id+'-'+c.id+'-'+(i+1)}return id}
+const hvRec=(k,on)=>({have:on,at:Date.now(),t:stopAt(k)?.title||'',p:String(k).split('-')[0]});
+let TEAM=new Map(),MINE={};
+function hvMerge(){HAVE.clear();for(const[k,v]of TEAM)HAVE.set(k,v);for(const[id,v]of Object.entries(MINE)){if(!v||typeof v!=='object')continue;const k=hvKey(id,v);v.have===true?HAVE.set(k,{...v,id}):HAVE.delete(k)}}
+const segLbl=f=>{const c=P.chapters[CH],n=tally(P,[c]);return f==='all'?'All '+c.stops.length:f==='have'?'Has footage '+n.have:'Still needed '+n.need};
+const tlText=()=>{const t=tally(P);return`${P.name} in every chapter: ${t.have} with footage, ${t.need} still needed.`};
 const tally=(p,cs=p.chapters)=>{const n={have:0,need:0};for(const c of cs)c.stops.forEach((s,i)=>n[stOf(p,c,i)==='need'?'need':'have']++);return n};
 let FILT=['have','need'].includes(store.get('leonida-filter'))?store.get('leonida-filter'):'all';
 function routeHtml(){
   const c=P.chapters[CH],n=tally(P,[c]),t=tally(P),show=c.stops.map((s,i)=>[s,i,stOf(P,c,i)]).filter(([,,k])=>FILT==='all'||(FILT==='need')===(k==='need'));
-  return`<div class="seg" role="group" aria-label="Filter shots by footage">${[['all','All',c.stops.length],['have','Has footage',n.have],['need','Still needed',n.need]].map(([k,l,m])=>`<button data-f="${k}" aria-pressed="${FILT===k}">${l} ${m}</button>`).join('')}</div>
-  <p class="mt">${esc(P.name)} in every chapter: ${t.have} with footage, ${t.need} still needed.</p>
-  ${show.length?`<ol class="stops${FILT==='all'?'':' cut'}">${show.map(([s,i,k])=>{const v=clipsFor(key(i+1)),f=v.filter(x=>x.file);return`<li class="${done.has(key(i))?'done':''}"><button data-s="${i}"><span class="n ${s.x==null?'any':''}">${esc(s.no)}</span><span><span class="tt">${esc(s.title)}</span><span class="mt">${s.pay?`<span class="pay">${esc(s.pay)}</span> · `:''}${esc(s.where||'Anywhere')} · ${k==='need'?'Still needed':`<span class="pay">${k==='film'?'Filmed, clip to come':(noPay(v)?'Clip, no payout':'Payout on video')+(v.every(x=>x.p!==P.id)?`, ${esc([...new Set(v.map(x=>nameOf(x.p)))].join(' and '))}\'s clip`:'')}</span>`}</span></span></button>${f.length?`<div class="paths">${f.map(x=>`<p><b>${esc(x.title)}</b>, from ${esc(x.tc)}<code>${esc(x.file)}</code></p>`).join('')}</div>`:k==='film'&&s.up.by?`<div class="paths"><p><b>${esc(s.up.by)}</b><code>${esc(s.up.t)}</code></p></div>`:''}</li>`}).join('')}</ol>`:`<p class="none">${FILT==='need'?'Every shot in this chapter has footage.':'No shots in this chapter have footage yet.'}</p>`}`;
+  return`<div class="seg" role="group" aria-label="Filter shots by footage">${['all','have','need'].map(k=>`<button data-f="${k}" aria-pressed="${FILT===k}">${segLbl(k)}</button>`).join('')}</div>
+  <p class="mt" data-tl>${esc(tlText())}</p>
+  ${show.length?`<ol class="stops${FILT==='all'?'':' cut'}">${show.map(([s,i,k])=>{const v=clipsFor(key(i+1)),f=v.filter(x=>x.file);return`<li class="${done.has(key(i))?'done':''}"><button data-s="${i}"><span class="n ${s.x==null?'any':''}">${esc(s.no)}</span><span><span class="tt">${esc(s.title)}</span><span class="mt">${s.pay?`<span class="pay">${esc(s.pay)}</span> · `:''}${esc(s.where||'Anywhere')} · ${k==='need'||k==='mark'?`<span data-hs="${esc(key(i+1))}"${k==='mark'?' class="pay"':''}>${k==='mark'?'Checked off, we have it':'Still needed'}</span>`:`<span class="pay">${k==='film'?'Filmed, clip to come':(noPay(v)?'Clip, no payout':'Payout on video')+(v.every(x=>x.p!==P.id)?`, ${esc([...new Set(v.map(x=>nameOf(x.p)))].join(' and '))}\'s clip`:'')}</span>`}</span></span></button>${k==='need'||k==='mark'?hvBox(key(i+1)):''}${f.length?`<div class="paths">${f.map(x=>`<p><b>${esc(x.title)}</b>, from ${esc(x.tc)}<code>${esc(x.file)}</code></p>`).join('')}</div>`:k==='film'&&s.up.by?`<div class="paths"><p><b>${esc(s.up.by)}</b><code>${esc(s.up.t)}</code></p></div>`:''}</li>`}).join('')}</ol>`:`<p class="none">${FILT==='need'?'Every shot in this chapter has footage.':'No shots in this chapter have footage yet.'}</p>`}`;
 }
 /* every paid moment of one person, back to back, with a jump list */
 function fullHtml(){
@@ -297,7 +309,7 @@ function stopView(){
   ${s.tag?`<p class="mt">${esc(s.tag)}.</p>`:''}
   ${s.pay?`<div class="money">${esc(s.pay)}</div>`:''}
   ${s.shows?`<h3>When the money shows</h3><p>${esc(s.shows)}</p>`:''}
-  ${vids.length?`<h3>${noPay(vids)?'Watch it happen':'Watch it get paid'}</h3>${vids.map(clipHtml).join('')}`:s.up?`<div class="note"><b>Filmed, clip to come</b>${esc(s.up.d)}${s.up.by?`<span class="mt">${esc(s.up.by)} as ${esc(s.up.t)}</span>`:''}</div>`:`<div class="note"><b>Still needed</b>Nobody on the team has recorded this one.${s.near?nearHtml(s):''}</div>`}
+  ${vids.length?`<h3>${noPay(vids)?'Watch it happen':'Watch it get paid'}</h3>${vids.map(clipHtml).join('')}`:s.up?`<div class="note"><b>Filmed, clip to come</b>${esc(s.up.d)}${s.up.by?`<span class="mt">${esc(s.up.by)} as ${esc(s.up.t)}</span>`:''}</div>`:`<div class="note" data-hk="${esc(key(i+1))}"><b class="ht">${HAVE.has(key(i+1))?'Checked off':'Still needed'}</b><span class="hl">${HAVE.has(key(i+1))?'Someone on the team has this shot. Its clip isn\'t on the site yet.':'Nobody on the team has recorded this one.'}</span>${hvBox(key(i+1),'We have this shot')}<span class="mt" data-hnote>${esc(hvNote())}</span>${s.near?nearHtml(s):''}</div>`}
   ${xsHtml(key(i+1))}
   ${s.notes?`<h3>More on our footage</h3><p>${esc(s.notes)}</p>${(s.noteF||[]).map(f=>pathHtml(f,'Recording')).join('')}`:''}
   <dl class="facts">${facts.map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl>
@@ -372,14 +384,58 @@ $('goextra').onclick=()=>{if(XLIVE)location.hash='extra';else location.href=XL};
 /* ---------- needed shots ---------- */
 const np=$('need');let NW='',SEEN=0;
 function needView(){
-  const ps=D.players.map(p=>({p,l:p.chapters.map(c=>({c,s:c.stops.map((s,i)=>[s,i]).filter(([s,i])=>stOf(p,c,i)==='need')})).filter(x=>x.s.length)})).map(x=>({...x,n:x.l.reduce((n,c)=>n+c.s.length,0)})),all=ps.reduce((n,x)=>n+x.n,0),film=D.players.reduce((n,p)=>n+p.chapters.reduce((m,c)=>m+c.stops.filter(s=>s.up).length,0),0);
+  const ps=D.players.map(p=>({p,l:p.chapters.map(c=>({c,s:c.stops.map((s,i)=>[s,i]).filter(([s,i])=>auto(p,c,i)==='need')})).filter(x=>x.s.length)})).map(x=>({...x,n:tally(x.p).need})),all=ps.reduce((n,x)=>n+x.n,0),film=D.players.reduce((n,p)=>n+p.chapters.reduce((m,c)=>m+c.stops.filter(s=>s.up).length,0),0);
   const np0=D.players.reduce((n,p)=>n+p.chapters.reduce((m,c)=>m+c.stops.filter((s,i)=>{const v=CL.filter(x=>x.stops.includes(p.id+'-'+c.id+'-'+(i+1)));return v.length&&noPay(v)}).length,0),0);
   if(!ps.some(x=>x.p.id===NW))NW='';
   np.innerHTML=`<div class="nw"><button class="back" data-back>‹ Back to the map</button><h1 tabindex="-1">Needed shots</h1>
-  <p class="intro">${all} shots nobody on the team has footage for yet.${(n=>n?` ${n} of them have stand-in footage from online for now: open the shot to watch it.`:'')(ps.reduce((m,x)=>m+x.l.reduce((k,c)=>k+c.s.filter(([s,i])=>xFor(x.p.id+'-'+c.c.id+'-'+(i+1)).some(y=>y.kind==='web')).length,0),0))}${film?` ${film} more are filmed and waiting for their video files, so they aren't listed.`:''}${np0?` Another ${np0} have a clip that doesn't show the money.`:''}</p>
-  <div class="np" role="group" aria-label="Show one player">${[{p:{id:'',name:'Everyone'},n:all},...ps].map(({p,n})=>`<button data-w="${esc(p.id)}" aria-pressed="${NW===p.id}" style="--c:${esc(p.c||'var(--ink)')};--t:${esc(p.t||'var(--bg)')}">${esc(p.name)} <b>${n}</b></button>`).join('')}</div>
-  ${ps.filter(x=>!NW||x.p.id===NW).map(({p,l,n})=>`<section style="--p:${esc(p.c)};--pt:${esc(p.t)}"><h2>${esc(p.name)}<span>${n} ${n===1?'shot':'shots'}</span></h2>${n?l.map(({c,s})=>`<h3>${esc(c.title.split(', ').pop())}</h3><ul>${s.map(([s,i])=>`<li><div><b class="tt">${esc(s.title)}</b><p>${esc(s.text)}</p>${s.near?nearHtml(s):''}${xFor(p.id+'-'+c.id+'-'+(i+1)).filter(x=>x.kind==='web').length?'<span class="xt">Stand-in from online on this stop</span>':''}</div><div class="nf"><span class="pay">${esc(s.pay||s.type)}</span><span class="mt">${esc(s.where||'Anywhere')}</span>${s.tag?`<span class="mt">${esc(s.tag)}</span>`:''}</div><button class="btn" data-go="${esc(p.id)}-${esc(c.id)}-${i+1}">Show on map</button></li>`).join('')}</ul>`).join(''):'<p class="none">Every shot has footage.</p>'}</section>`).join('')}</div>`;
+  <p class="intro"><span data-nc="all">${esc(ncText('all'))}</span><span data-nc="mk">${esc(ncText('mk'))}</span>${(n=>n?` ${n} of them have stand-in footage from online for now: open the shot to watch it.`:'')(ps.reduce((m,x)=>m+x.l.reduce((k,c)=>k+c.s.filter(([s,i])=>xFor(x.p.id+'-'+c.c.id+'-'+(i+1)).some(y=>y.kind==='web')).length,0),0))}${film?` ${film} more are filmed and waiting for their video files, so they aren't listed.`:''}${np0?` Another ${np0} have a clip that doesn't show the money.`:''}</p>
+  <p class="mt hvn" data-hnote>${esc(hvNote())}</p>
+  <div class="np" role="group" aria-label="Show one player">${[{p:{id:'',name:'Everyone'},n:all},...ps].map(({p,n})=>`<button data-w="${esc(p.id)}" aria-pressed="${NW===p.id}" style="--c:${esc(p.c||'var(--ink)')};--t:${esc(p.t||'var(--bg)')}">${esc(p.name)} <b data-nc="${p.id?'p:'+esc(p.id):'n'}">${n}</b></button>`).join('')}</div>
+  ${ps.filter(x=>!NW||x.p.id===NW).map(({p,l,n})=>`<section style="--p:${esc(p.c)};--pt:${esc(p.t)}"><h2>${esc(p.name)}<span data-nc="h:${esc(p.id)}">${n} ${n===1?'shot':'shots'}</span></h2>${l.length?l.map(({c,s})=>`<h3>${esc(c.title.split(', ').pop())}</h3><ul>${s.map(([s,i])=>`<li${HAVE.has(p.id+'-'+c.id+'-'+(i+1))?' class="had"':''}><div><b class="tt">${esc(s.title)}</b><p>${esc(s.text)}</p>${s.near?nearHtml(s):''}${xFor(p.id+'-'+c.id+'-'+(i+1)).filter(x=>x.kind==='web').length?'<span class="xt">Stand-in from online on this stop</span>':''}</div><div class="nf"><span class="pay">${esc(s.pay||s.type)}</span><span class="mt">${esc(s.where||'Anywhere')}</span>${s.tag?`<span class="mt">${esc(s.tag)}</span>`:''}</div><div class="na">${hvBox(p.id+'-'+c.id+'-'+(i+1))}<button class="btn" data-go="${esc(p.id)}-${esc(c.id)}-${i+1}">Show on map</button></div></li>`).join('')}</ul>`).join(''):'<p class="none">Every shot has footage.</p>'}</section>`).join('')}</div>`;
 }
+function ncText(k){
+  const pp=D.players,need=p=>tally(p).need,mk=pp.reduce((n,p)=>n+p.chapters.reduce((m,c)=>m+c.stops.filter((s,i)=>stOf(p,c,i)==='mark').length,0),0),all=pp.reduce((n,p)=>n+need(p),0);
+  if(k==='all')return`${all} ${all===1?'shot':'shots'} nobody on the team has footage for yet.`;
+  if(k==='mk')return mk?` ${mk} more ${mk===1?'is':'are'} checked off as recorded and ${mk===1?'waits':'wait'} for a clip, shown faded below.`:'';
+  if(k==='n')return String(all);
+  const p=pp.find(x=>x.id===k.slice(2));if(!p)return'';const n=need(p);return k[0]==='p'?String(n):`${n} ${n===1?'shot':'shots'}`;
+}
+function paintHave(){
+  if(!D)return;
+  for(const b of document.querySelectorAll('input[data-have]')){const k=b.dataset.have,m=HAVE.has(k);if(b.checked!==m)b.checked=m;b.disabled=HST!=='ok';const li=b.closest('.nw li');if(li)li.classList.toggle('had',m)}
+  for(const e of document.querySelectorAll('[data-hs]')){const m=HAVE.has(e.dataset.hs);e.textContent=m?'Checked off, we have it':'Still needed';e.classList.toggle('pay',m)}
+  for(const e of document.querySelectorAll('[data-hk]')){const m=HAVE.has(e.dataset.hk);e.querySelector('.ht').textContent=m?'Checked off':'Still needed';e.querySelector('.hl').textContent=m?'Someone on the team has this shot. Its clip isn\'t on the site yet.':'Nobody on the team has recorded this one.'}
+  for(const e of document.querySelectorAll('[data-hnote]'))e.textContent=hvNote();
+  $('goneed').lastElementChild.textContent=ncText('n');
+  const r=$('route');if(r&&P){for(const b of r.querySelectorAll('.seg button'))b.textContent=segLbl(b.dataset.f);const m=r.querySelector('[data-tl]');if(m)m.textContent=tlText()}
+  for(const e of np.querySelectorAll('[data-nc]'))e.textContent=ncText(e.dataset.nc);
+}
+function toast(t){let e=$('toast');if(!e){e=document.createElement('div');e.id='toast';e.setAttribute('role','status');document.body.append(e)}e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),5000)}
+async function toggleHave(k,on){
+  if(HST!=='ok'||HBUSY.has(k)||on===HAVE.has(k))return paintHave();
+  const was=HAVE.get(k),v=hvRec(k,true);
+  if(HLOCAL){if(on===TEAM.has(k))delete MINE[k];else MINE[k]=hvRec(k,on);store.set('leonida-have',MINE);hvMerge();return paintHave()}
+  on?HAVE.set(k,{...v,id:k}):HAVE.delete(k);paintHave();
+  HBUSY.add(k);
+  try{const d=HDB.collection('have').doc(on?k:(was?.id||k));on?await d.set(v):await d.delete()}
+  catch(e){was?HAVE.set(k,was):HAVE.delete(k);if(e?.code==='invalid_argument'||e?.code==='not_granted'){HST='ro';toast('Your access to this map lets you see check-offs, not change them.')}else if(e?.code==='revoked'){HST='off';toast('The team\'s check-offs can\'t be reached right now.')}else toast('That check-off didn\'t save. Try again.');paintHave()}
+  finally{HBUSY.delete(k)}
+}
+function haveInit(){
+  if(HLOCAL){const o=store.get('leonida-have',{});MINE=o&&typeof o==='object'&&!Array.isArray(o)?o:{};hvMerge();paintHave();
+    fetch('have.json').then(r=>r.ok?r.json():{}).then(o=>{TEAM=new Map();for(const[id,v]of Object.entries(o?.have||{}))if(v&&v.have===true)TEAM.set(hvKey(id,v),{...v,id})}).catch(()=>{}).finally(()=>{hvMerge();paintHave()});return}
+  const t=setTimeout(()=>{if(HST==='wait'){HST='off';paintHave()}},10000);
+  claude.use('db').then(db=>{
+    if(!db){clearTimeout(t);HST='off';return paintHave()}HDB=db;
+    db.collection('have').onSnapshot(s=>{
+      if(s.metadata.fromCache&&HST==='wait'&&s.empty)return;
+      if(!s.metadata.fromCache)clearTimeout(t);
+      HAVE.clear();for(const d of s.docs){const v=d.data();if(v&&v.have===true)HAVE.set(hvKey(d.id,v),{have:true,at:+v.at||0,t:String(v.t||''),p:String(v.p||''),id:d.id})}
+      if(HST==='wait'||HST==='off')HST='ok';paintHave();
+    },()=>{clearTimeout(t);if(HST!=='ro')HST='off';paintHave()});
+  }).catch(()=>{clearTimeout(t);HST='off';paintHave()});
+}
+document.addEventListener('change',e=>{const b=e.target;if(b instanceof HTMLInputElement&&b.dataset.have)toggleHave(b.dataset.have,b.checked)});
 function showNeed(w){NW=w||'';stopPlay();needView();np.hidden=false;$('app').inert=true;np.scrollTop=0;np.querySelector('h1').focus({preventScroll:true})}
 function hideNeed(){if(np.hidden)return;np.hidden=true;$('app').inert=false}
 $('goneed').onclick=()=>{location.hash='needed'};
@@ -399,7 +455,7 @@ function fromHash(){if(location.hash==='#extra'&&XL&&XLIVE){if(!SEEN){open(D.pla
     D=r[0]??r;try{CL=await(await fetch('clips.json')).json()}catch{CL=[]}try{FULL=await(await fetch('full.json')).json()}catch{FULL=[]}try{XS=(await(await fetch('xstand.json')).json()).items||[]}catch{XS=[]}fetch('posters.json').then(r=>r.json()).then(a=>{const m=new Map(a.map(x=>[x.id,x.src]));for(const c of CL)c.img=m.get(c.id);document.querySelectorAll('.clip video').forEach(v=>{const i=m.get(v.dataset.v);if(i)v.poster=i})}).catch(()=>{});for(const p of D.players)for(const c of p.chapters){let n=0;for(const s of c.stops){s.no=++n;for(const e of s.legs||[]){e.q=line(e.p);let L=0;for(let i=2;i<e.q.length;i+=2)L+=Math.hypot(e.q[i]-e.q[i-2],e.q[i+1]-e.q[i-1]);e.n=L}}}
     for(const n of['land','deep','shoal','wood','shade','glow','town','sand'])G[n]=whole(g[n]);
     G.bld=chunks(g.bld,1);for(const n of['rh','rm','rs','rt'])G[n]=chunks(g[n],0);
-    size();chips();$('goneed').lastElementChild.textContent=D.players.reduce((n,p)=>n+tally(p).need,0);if(XL&&XS.length){$('goextra').hidden=false;$('goextra').lastElementChild.textContent=XS.length}fromHash();addEventListener('hashchange',fromHash);$('load').remove();requestAnimationFrame(tick);
+    size();chips();$('goneed').lastElementChild.textContent=D.players.reduce((n,p)=>n+tally(p).need,0);if(XL&&XS.length){$('goextra').hidden=false;$('goextra').lastElementChild.textContent=XS.length}fromHash();addEventListener('hashchange',fromHash);haveInit();$('load').remove();requestAnimationFrame(tick);
     document.fonts?.ready.then(()=>dirty=true);
   }catch(e){$('load').textContent='The map could not load. Reload the page to try again.';panel.textContent='The routes could not load. Reload the page to try again.';console.error(e)}
 })();
