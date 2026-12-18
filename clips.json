@@ -330,7 +330,7 @@
 "pay": "+ $141",
 "kind": "cash",
 "stops": [
-"alex-c2-4"
+"alex-c2-3"
 ],
 "note": "Street carjacking, not a Moses job",
 "sec": 14.0,
@@ -1030,24 +1030,6 @@
 "tc": "43:13"
 },
 {
-"id": "logan2",
-"p": "logan",
-"c": "c1",
-"title": "Wasted at the air base, and the wallet empties",
-"pay": "- $407, balance $0",
-"kind": "none",
-"stops": [
-"logan-c1-5"
-],
-"note": "The only time money moves in either Logan recording",
-"sec": 26.3,
-"at": 20.6,
-"when": "Recorded 11-20, capture 14-03, at 13:20",
-"full": "Logan-c1-wasted-loses-407.mp4",
-"file": "03_GTATrapped/01_Video/01_DAY_01_11-18-26/01_ScreenCapture/07_Logan/2026-11-20 14-03-19.mp4",
-"tc": "13:20"
-},
-{
 "id": "bates1",
 "p": "bates",
 "c": "c1",
@@ -1275,7 +1257,7 @@
 "pay": "+ $1,400, + $500 condition bonus",
 "kind": "cash",
 "stops": [
-"alex-c2-4",
+"alex-c2-3",
 "logan-c2-3"
 ],
 "note": "",
@@ -1509,131 +1491,5 @@
 "full": "Alan-c1-boat-escape-heat-cleared.mp4",
 "file": "03_GTATrapped/01_Video/01_DAY_01_11-18-26/01_ScreenCapture/01_Alan/ALAN_2026-11-18 20-25-40.mp4",
 "tc": "1:42:01"
-},
-{
-"id": "alan23",
-"p": "alan",
-"c": "c5",
-"title": "The last count",
-"pay": "$16,779 in the bank, $0 cash",
-"kind": "none",
-"stops": [
-"alan-c5-3"
-],
-"note": "The last balance in the recordings we have",
-"sec": 14.0,
-"at": 7,
-"when": "Recorded 12-13, capture 21-41, at 0:31",
-"full": "Alan-c5-final-count-16779.mp4",
-"file": "03_GTATrapped/99_Pickups/01_Video/01_ScreenCapture/01_Alan/2026-12-13 21-41-43.mp4",
-"tc": "0:31"
-},
-{
-"id": "alex19",
-"p": "alex",
-"c": "c5",
-"title": "The last count",
-"pay": "$83,167 in the bank, $0 cash",
-"kind": "none",
-"stops": [
-"alex-c5-4"
-],
-"note": "The last balance in the recordings we have",
-"sec": 18.5,
-"at": 15.5,
-"when": "Recorded 12-13, capture 21-41, at 5:57",
-"full": "Alex-c5-final-count-83167.mp4",
-"file": "03_GTATrapped/99_Pickups/01_Video/01_ScreenCapture/02_Alex/2026-12-13 21-41-35.mp4",
-"tc": "5:57"
-},
-{
-"id": "tanner23",
-"p": "tanner",
-"c": "c5",
-"title": "The last count",
-"pay": "$6,227 in the bank, $0 cash",
-"kind": "none",
-"stops": [
-"tanner-c5-2"
-],
-"note": "The last balance in the recordings we have. The highest we saw was $86,454 on 11-24",
-"sec": 14.5,
-"at": 7,
-"when": "Recorded 11-25, capture 01-02, at 1:22",
-"full": "Tanner-c5-final-count-6227.mp4",
-"file": "03_GTATrapped/01_Video/01_DAY_01_11-18-26/01_ScreenCapture/05_Tanner/TANNER_2026-11-25 01-02-44.mp4",
-"tc": "1:22"
-},
-{
-"id": "kat7",
-"p": "kat",
-"c": "c4",
-"title": "The last count",
-"pay": "$11,976 cash",
-"kind": "none",
-"stops": [
-"kat-c4-6"
-],
-"note": "The last balance in the recordings we have",
-"sec": 14.0,
-"at": 7,
-"when": "Recorded 11-25, capture 00-40, at 5:33",
-"full": "Kat-c4-final-count-11976.mp4",
-"file": "03_GTATrapped/01_Video/01_DAY_01_11-18-26/01_ScreenCapture/03_Kat/KAT_2026-11-25 00-40-23.mp4",
-"tc": "5:33"
-},
-{
-"id": "shawn17",
-"p": "shawn",
-"c": "c3",
-"title": "The last count",
-"pay": "$1,779 in the bank, $0 cash",
-"kind": "none",
-"stops": [
-"shawn-c3-7"
-],
-"note": "The last balance in the recordings we have",
-"sec": 15.0,
-"at": 7,
-"when": "Recorded 11-20, capture 15-20, at 13:58",
-"full": "Shawn-c3-final-count-1779.mp4",
-"file": "03_GTATrapped/01_Video/01_DAY_01_11-18-26/01_ScreenCapture/04_Shawn/SHAWN_2026-11-20 15-20-52.mp4",
-"tc": "13:58"
-},
-{
-"id": "shawn18",
-"p": "shawn",
-"c": "c1",
-"title": "The money after the chapter change",
-"pay": "$0 in the bank, $146 cash",
-"kind": "none",
-"stops": [
-"shawn-c1-4"
-],
-"note": "The money from before the change isn't in the clip",
-"sec": 20.0,
-"at": 14.5,
-"when": "Recorded 11-19, capture 20-47, at 18:40",
-"full": "Shawn-c1-chapter-wipe-0-and-146.mp4",
-"file": "03_GTATrapped/01_Video/01_DAY_01_11-18-26/01_ScreenCapture/04_Shawn/SHAWN_2026-11-19 20-47-22.mp4",
-"tc": "18:40"
-},
-{
-"id": "logan3",
-"p": "logan",
-"c": "c2",
-"title": "The last count",
-"pay": "$0 on the map screen",
-"kind": "none",
-"stops": [
-"logan-c2-6"
-],
-"note": "The last balance in the recordings we have",
-"sec": 13.3,
-"at": 6,
-"when": "Recorded 11-20, capture 14-03, at 44:33",
-"full": "Logan-c2-final-count-0.mp4",
-"file": "03_GTATrapped/01_Video/01_DAY_01_11-18-26/01_ScreenCapture/07_Logan/2026-11-20 14-03-19.mp4",
-"tc": "44:33"
 }
 ]
