@@ -1491,5 +1491,77 @@
 "full": "Alan-c1-boat-escape-heat-cleared.mp4",
 "file": "03_GTATrapped/01_Video/01_DAY_01_11-18-26/01_ScreenCapture/01_Alan/ALAN_2026-11-18 20-25-40.mp4",
 "tc": "1:42:01"
+},
+{
+"id": "alan24",
+"p": "alan",
+"c": "c2",
+"title": "Avery Pawn heist",
+"pay": "+ $52 and + $120 from the till, + $975 and + $668 from the back office; cash goes from $0 to $1,911",
+"kind": "cash",
+"stops": [
+"alan-c2-4"
+],
+"note": "Three pieces: the hold-up, the cases and till, then the back-office safe. $3,550 of jewelry is in the bag as well",
+"sec": 58.1,
+"at": 53.0,
+"when": "From Alan's channel video \"Avery Pawn Heist.\", at 0:16",
+"full": "Alan-c2-avery-pawn-heist-1911.mp4",
+"file": "03_GTATrapped/99_Pickups/01_Video/Avery Pawn Heist..mp4",
+"tc": "0:16"
+},
+{
+"id": "alan25",
+"p": "alan",
+"c": "c2",
+"title": "Final Chapter biker hideout raid",
+"pay": "+ $88, then + $4,123 and + $1,636 in cash; cash goes to $6,386, with $4,400 of goods in the bag",
+"kind": "cash",
+"stops": [
+"alan-c2-3"
+],
+"note": "Four pieces: the bar fight, the shotgun fight, three bags of goods worth $1,100 each, then the cash after the explosion",
+"sec": 56.1,
+"at": 51.0,
+"when": "From Alan's channel video \"The Final Chapter biker raid.\", at 7:12",
+"full": "Alan-c2-final-chapter-raid-5847.mp4",
+"file": "03_GTATrapped/99_Pickups/01_Video/The Final Chapter biker raid..mp4",
+"tc": "7:12"
+},
+{
+"id": "alan26",
+"p": "alan",
+"c": "c2",
+"title": "La Cascara Motel raid",
+"pay": "+ $89, + $173, + $120 and + $59 in cash, five + $1,050 bags of pills and cigarettes, then + $600 bags of weed until the loot bag holds $10,050",
+"kind": "cash",
+"stops": [
+"alan-c2-2"
+],
+"note": "Five pieces: the sneak-in and takedown, the fight and first cash, the pills and cigarettes, the weed room, then the last cash and the motel marked \"All key valuables found\"",
+"sec": 71.1,
+"at": 46.5,
+"when": "From Alan's channel video \"Cyasacara motel\", at 4:14",
+"full": "Alan-c2-cascara-motel-raid-10050.mp4",
+"file": "03_GTATrapped/99_Pickups/01_Video/Cyasacara motel.mp4",
+"tc": "4:14"
+},
+{
+"id": "alan27",
+"p": "alan",
+"c": "c4",
+"title": "Yasmani tip-off: the Gold Blammer necklace",
+"pay": "+ $15,000 from Yasmani; cash goes from $61,043 to $76,043",
+"kind": "cash",
+"stops": [
+"alan-c4-7"
+],
+"note": "Two pieces: the necklace is taken from the back office at Emilio's Auto Center, then sold to Yasmani at his office behind the vape shop",
+"sec": 54.0,
+"at": 51.0,
+"when": "From Alan's channel video \"GTA 6.Yasmini tip.Necklace buyout.Clip.\", at 10:06",
+"full": "Alan-c4-yasmani-necklace-15000.mp4",
+"file": "03_GTATrapped/99_Pickups/01_Video/GTA 6.Yasmini tip.Necklace buyout.Clip..mp4",
+"tc": "10:06"
 }
 ]
