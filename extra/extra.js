@@ -12,7 +12,7 @@ const shown=()=>X.items.filter(x=>(ONLY?x.id===ONLY:true)&&(SRC==='all'||x.kind=
 
 function srcHtml(x){
   const s=x.src;
-  if(x.kind==='web')return`<dl><dt>Video</dt><dd>"${esc(s.v)}"</dd><dt>Channel</dt><dd>${esc(s.by||'Not named on the upload')}</dd><dt>Found on</dt><dd>Internet Archive, item ${esc(s.item)}</dd><dt>Taken from</dt><dd>${esc(s.at)}</dd><dt>Licence</dt><dd>${esc(s.lic)}</dd></dl>`;
+  if(x.kind==='web')return`<dl><dt>Video</dt><dd>"${esc(s.v)}"</dd><dt>Channel</dt><dd>${esc(s.by||'Not named on the upload')}</dd><dt>Found on</dt><dd>${s.on?esc(s.on):`Internet Archive, item ${esc(s.item)}`}</dd><dt>Taken from</dt><dd>${esc(s.at)}</dd><dt>Licence</dt><dd>${esc(s.lic)}</dd></dl>`;
   return`<dl><dt>Recording</dt><dd>${esc(s.rec)}</dd><dt>At</dt><dd>${esc(s.tc)}</dd><dt>File</dt><dd><code>${esc(s.path)}</code></dd></dl>`;
 }
 function card(x){
@@ -69,7 +69,7 @@ document.addEventListener('click',e=>{
   else if(b.dataset.dl)save(b);
 });
 document.addEventListener('play',e=>{for(const v of document.querySelectorAll('video'))if(v!==e.target)v.pause()},true);
-addEventListener('claude:export',e=>e.detail.setRows('#grid',X?X.items.map(x=>({Event:x.event,Amount:x.pay,Type:x.type,Source:x.kind==='own'?'Our recording: '+(PL[x.who]?.name||''):'Online: '+x.src.v+' ('+(x.src.by||'channel not named')+')',Where:x.kind==='own'?x.src.path+' at '+x.src.tc:'Internet Archive item '+x.src.item+', '+x.src.at,'Stand-in for':(x.for||[]).map(f=>(PL[f.p]?.name||f.p)+', Chapter '+f.ch+': '+f.t).join('; '),Clip:x.clip})):[]));
+addEventListener('claude:export',e=>e.detail.setRows('#grid',X?X.items.map(x=>({Event:x.event,Amount:x.pay,Type:x.type,Source:x.kind==='own'?'Our recording: '+(PL[x.who]?.name||''):'Online: '+x.src.v+' ('+(x.src.by||'channel not named')+')',Where:x.kind==='own'?x.src.path+' at '+x.src.tc:(x.src.on||'Internet Archive item '+x.src.item)+', '+x.src.at,'Stand-in for':(x.for||[]).map(f=>(PL[f.p]?.name||f.p)+', Chapter '+f.ch+': '+f.t).join('; '),Clip:x.clip})):[]));
 (async()=>{
   try{
     try{embed=await window.claude?.use?.('embed')}catch{}
